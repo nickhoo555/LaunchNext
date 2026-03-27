@@ -33,6 +33,25 @@ extension View {
     func launchNextHideAppContextMenu(app: AppInfo?, folder: FolderInfo? = nil, appStore: AppStore) -> some View {
         if let app {
             contextMenu {
+                if !appStore.appTags.isEmpty {
+                    Menu(appStore.localized(.contextMenuTags)) {
+                        ForEach(appStore.appTags, id: \.id) { tag in
+                            Button {
+                                _ = appStore.toggleTag(tag, for: app)
+                            } label: {
+                                Label(tag.name, systemImage: appStore.isTagAssigned(tag, to: app) ? "checkmark.circle.fill" : "circle")
+                            }
+                        }
+                    }
+                }
+
+                Button {
+                    appStore.classifyAppWithAI(app)
+                } label: {
+                    Label(appStore.localized(.contextMenuClassifyWithAI), systemImage: "sparkles")
+                }
+
+                Divider()
                 Button {
                     _ = appStore.hideApp(app)
                 } label: {
@@ -100,6 +119,38 @@ extension CAGridView {
             contextMenuTargetApp = app
             contextMenuTargetFolder = nil
             let menu = NSMenu(title: "")
+            if let tagOptionsProvider {
+                let options = tagOptionsProvider(app)
+                if !options.isEmpty {
+                    let tagsItem = NSMenuItem(title: tagsMenuTitle, action: nil, keyEquivalent: "")
+                    let tagsMenu = NSMenu(title: tagsMenuTitle)
+                    for option in options {
+                        let tagItem = NSMenuItem(
+                            title: option.name,
+                            action: #selector(handleToggleTagFromContextMenu(_:)),
+                            keyEquivalent: ""
+                        )
+                        tagItem.state = option.isAssigned ? .on : .off
+                        tagItem.representedObject = option.id
+                        tagItem.target = self
+                        tagsMenu.addItem(tagItem)
+                    }
+                    tagsItem.submenu = tagsMenu
+                    menu.addItem(tagsItem)
+                    menu.addItem(NSMenuItem.separator())
+                }
+            }
+
+            let classifyItem = NSMenuItem(
+                title: classifyWithAIMenuTitle,
+                action: #selector(handleClassifyWithAIFromContextMenu(_:)),
+                keyEquivalent: ""
+            )
+            classifyItem.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+            classifyItem.target = self
+            menu.addItem(classifyItem)
+            menu.addItem(NSMenuItem.separator())
+
             let hideItem = NSMenuItem(
                 title: hideAppMenuTitle,
                 action: #selector(handleHideAppFromContextMenu(_:)),
@@ -180,6 +231,21 @@ extension CAGridView {
     @objc private func handleUninstallWithToolFromContextMenu(_ sender: NSMenuItem) {
         guard let app = contextMenuTargetApp else { return }
         onUninstallWithTool?(app)
+        contextMenuTargetApp = nil
+        contextMenuTargetFolder = nil
+    }
+
+    @objc private func handleToggleTagFromContextMenu(_ sender: NSMenuItem) {
+        guard let app = contextMenuTargetApp,
+              let tagID = sender.representedObject as? String else { return }
+        onToggleTag?(tagID, app)
+        contextMenuTargetApp = nil
+        contextMenuTargetFolder = nil
+    }
+
+    @objc private func handleClassifyWithAIFromContextMenu(_ sender: NSMenuItem) {
+        guard let app = contextMenuTargetApp else { return }
+        onClassifyWithAI?(app)
         contextMenuTargetApp = nil
         contextMenuTargetFolder = nil
     }

@@ -55,6 +55,8 @@ struct CAGridViewRepresentable: NSViewRepresentable {
         view.hideAppMenuTitle = appStore.localized(.hiddenAppsAddButton)
         view.dissolveFolderMenuTitle = appStore.localized(.contextMenuDissolveFolder)
         view.uninstallWithToolMenuTitle = appStore.localized(.contextMenuUninstallWithConfiguredTool)
+        view.tagsMenuTitle = appStore.localized(.contextMenuTags)
+        view.classifyWithAIMenuTitle = appStore.localized(.contextMenuClassifyWithAI)
         view.batchSelectAppsMenuTitle = appStore.localized(.contextMenuBatchSelectApps)
         view.finishBatchSelectionMenuTitle = appStore.localized(.contextMenuFinishBatchSelection)
         view.canUseConfiguredUninstallTool = appStore.uninstallToolAppURL != nil
@@ -122,6 +124,20 @@ struct CAGridViewRepresentable: NSViewRepresentable {
                     NSSound.beep()
                 }
             }
+        }
+        view.onToggleTag = { tagID, app in
+            DispatchQueue.main.async {
+                guard let tag = appStore.appTags.first(where: { $0.id == tagID }) else { return }
+                _ = appStore.toggleTag(tag, for: app)
+            }
+        }
+        view.onClassifyWithAI = { app in
+            DispatchQueue.main.async {
+                appStore.classifyAppWithAI(app)
+            }
+        }
+        view.tagOptionsProvider = { app in
+            appStore.contextMenuTagOptions(for: app)
         }
 
         // 拖拽创建文件夹
@@ -250,6 +266,8 @@ struct CAGridViewRepresentable: NSViewRepresentable {
         nsView.hideAppMenuTitle = appStore.localized(.hiddenAppsAddButton)
         nsView.dissolveFolderMenuTitle = appStore.localized(.contextMenuDissolveFolder)
         nsView.uninstallWithToolMenuTitle = appStore.localized(.contextMenuUninstallWithConfiguredTool)
+        nsView.tagsMenuTitle = appStore.localized(.contextMenuTags)
+        nsView.classifyWithAIMenuTitle = appStore.localized(.contextMenuClassifyWithAI)
         nsView.batchSelectAppsMenuTitle = appStore.localized(.contextMenuBatchSelectApps)
         nsView.finishBatchSelectionMenuTitle = appStore.localized(.contextMenuFinishBatchSelection)
         nsView.canUseConfiguredUninstallTool = appStore.uninstallToolAppURL != nil

@@ -514,6 +514,8 @@ private func layoutModeScopeControl(width: CGFloat = 130) -> some View {
 
 private enum SettingsSection: String, CaseIterable, Identifiable {
     case general
+    case tags
+    case ai
     case appearance
     case performance
     case titles
@@ -538,6 +540,8 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         case .appSources: return "externaldrive"
         case .gameController: return "gamecontroller"
         case .sound: return "speaker.wave.2"
+        case .tags: return "tag"
+        case .ai: return "sparkles"
         case .appearance: return "paintbrush"
         case .performance: return "speedometer"
         case .titles: return "text.badge.plus"
@@ -564,6 +568,10 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
             colors = [Color(red: 0.92, green: 0.12, blue: 0.12), Color(red: 0.99, green: 0.30, blue: 0.30)]
         case .gameController:
             colors = [Color(red: 0.46, green: 0.34, blue: 0.97), Color(red: 0.31, green: 0.54, blue: 0.99)]
+        case .tags:
+            colors = [Color(red: 0.92, green: 0.44, blue: 0.17), Color(red: 0.98, green: 0.68, blue: 0.28)]
+        case .ai:
+            colors = [Color(red: 0.37, green: 0.31, blue: 0.97), Color(red: 0.56, green: 0.76, blue: 0.99)]
         case .appearance:
             colors = [Color(red: 0.73, green: 0.25, blue: 0.96), Color(red: 0.98, green: 0.43, blue: 0.80)]
         case .performance:
@@ -595,6 +603,8 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         case .appSources: return .settingsSectionAppSources
         case .sound: return .settingsSectionSound
         case .gameController: return .settingsSectionGameController
+        case .tags: return .settingsSectionTags
+        case .ai: return .settingsSectionAI
         case .appearance: return .settingsSectionAppearance
         case .performance: return .settingsSectionPerformance
         case .titles: return .settingsSectionTitles
@@ -673,6 +683,10 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         switch section {
         case .general:
             generalSection
+        case .tags:
+            TagManagementSettingsSection(appStore: appStore)
+        case .ai:
+            AIClassificationSettingsSection(appStore: appStore)
         case .appearance:
             appearanceSection
         case .performance:
@@ -5272,7 +5286,11 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         // Try opening the store and verify it contains layout data
         do {
             let config = ModelConfiguration(url: storeURL)
-            let container = try ModelContainer(for: TopItemData.self, PageEntryData.self, configurations: config)
+            let container = try ModelContainer(for: TopItemData.self,
+                                               PageEntryData.self,
+                                               AppTagData.self,
+                                               AppTagAssignmentData.self,
+                                               configurations: config)
             let ctx = container.mainContext
             let pageEntries = try ctx.fetch(FetchDescriptor<PageEntryData>())
             if !pageEntries.isEmpty { return true }

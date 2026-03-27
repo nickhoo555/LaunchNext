@@ -332,3 +332,48 @@ struct MissingAppPlaceholder: Equatable, Hashable, Identifiable {
         return image
     }()
 }
+
+@Model
+final class AppTagData {
+    @Attribute(.unique) var id: String
+    var name: String
+    var createdAt: Date
+    var updatedAt: Date
+
+    init(id: String = UUID().uuidString,
+         name: String,
+         createdAt: Date = Date(),
+         updatedAt: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+}
+
+@Model
+final class AppTagAssignmentData {
+    @Attribute(.unique) var id: String
+    var appPath: String
+    var tagID: String
+    var source: String
+    var createdAt: Date
+    var updatedAt: Date
+
+    init(appPath: String,
+         tagID: String,
+         source: String = "user",
+         createdAt: Date = Date(),
+         updatedAt: Date = Date()) {
+        self.id = Self.makeID(appPath: appPath, tagID: tagID)
+        self.appPath = appPath
+        self.tagID = tagID
+        self.source = source
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+
+    static func makeID(appPath: String, tagID: String) -> String {
+        "\(tagID)::\(appPath)"
+    }
+}

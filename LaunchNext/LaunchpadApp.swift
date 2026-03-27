@@ -300,14 +300,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSGestureR
             }
             let storeURL = storeDir.appendingPathComponent("Data.store")
             let configuration = ModelConfiguration(url: storeURL)
-            return try ModelContainer(for: TopItemData.self, PageEntryData.self, configurations: configuration)
+            return try ModelContainer(for: TopItemData.self,
+                                      PageEntryData.self,
+                                      AppTagData.self,
+                                      AppTagAssignmentData.self,
+                                      configurations: configuration)
         } catch {
             return nil
         }
     }
 
     private func makeFallbackModelContainer() -> ModelContainer? {
-        try? ModelContainer(for: TopItemData.self, PageEntryData.self)
+        try? ModelContainer(for: TopItemData.self, PageEntryData.self, AppTagData.self, AppTagAssignmentData.self)
     }
 
     private func bindCLICodePreference() {

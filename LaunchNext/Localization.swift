@@ -239,6 +239,39 @@ enum LocalizationKey: String {
     case settingsSectionTitles
     case settingsSectionBackup
     case settingsSectionDevelopment
+    case settingsSectionTags
+    case settingsSectionAI
+    case tagsSectionDescription
+    case tagsNewPlaceholder
+    case tagsAddButton
+    case tagsEmptyState
+    case tagsNamePlaceholder
+    case tagsUsageCountFormat
+    case tagsSaveButton
+    case aiSectionDescription
+    case aiCurrentSettingsTitle
+    case aiEndpointPlaceholder
+    case aiApiKeyPlaceholder
+    case aiApiKeyLabel
+    case aiModelPlaceholder
+    case aiSystemPromptTitle
+    case aiPromptPlaceholdersHint
+    case aiAutoClassifyNewAppsTitle
+    case aiClassifyUntaggedAppsButton
+    case aiStatusRowTitle
+    case aiEndpointRowTitle
+    case aiModelRowTitle
+    case aiConfigNotLoaded
+    case aiStatusMissingSettingsFormat
+    case aiStatusInvalidEndpoint
+    case aiStatusReady
+    case aiStatusNoAppsNeeded
+    case aiStatusNotConfigured
+    case aiStatusClassifyingFormat
+    case aiStatusFinishedFormat
+    case aiStatusNoTagsReturned
+    case aiErrorInvalidResponse
+    case aiErrorEmptyContent
     // case settingsSectionAIOverlay
     case settingsSectionAbout
     case settingsSectionGeneral
@@ -331,10 +364,13 @@ enum LocalizationKey: String {
     case notHiddenAppsTitle
     case notHiddenAppsHint
     case notHiddenAppsSearchPlaceholder
+    case tagFilterAll
     case contextMenuDissolveFolder
     case contextMenuUninstallWithConfiguredTool
     case contextMenuBatchSelectApps
     case contextMenuFinishBatchSelection
+    case contextMenuTags
+    case contextMenuClassifyWithAI
     case uninstallSectionDescription
     case uninstallToolPathLabel
     case uninstallToolNotConfigured
@@ -2948,6 +2984,8 @@ final class LocalizationManager {
             .settingsSectionPerformance: "Performance",
             .settingsSectionBackup: "Backup",
             .settingsSectionDevelopment: "Development",
+            .settingsSectionTags: "Tags",
+            .settingsSectionAI: "AI classification",
             // .settingsSectionAIOverlay: "AI Overlay",
             .settingsSectionUpdates: "Updates",
             .settingsSectionAbout: "About",
@@ -3031,10 +3069,13 @@ final class LocalizationManager {
             .notHiddenAppsTitle: "Not hidden apps",
             .notHiddenAppsHint: "Select an application to hide it from LaunchNext.",
             .notHiddenAppsSearchPlaceholder: "Filter not hidden apps",
+            .tagFilterAll: "All",
             .contextMenuDissolveFolder: "Dissolve folder",
             .contextMenuUninstallWithConfiguredTool: "Uninstall with configured tool",
             .contextMenuBatchSelectApps: "Batch Select Apps",
             .contextMenuFinishBatchSelection: "Finish Batch Selection",
+            .contextMenuTags: "Tags",
+            .contextMenuClassifyWithAI: "Classify with AI",
             .uninstallSectionDescription: "Choose a third-party uninstaller app (for example AppCleaner). LaunchNext can open it when needed.",
             .uninstallToolPathLabel: "Selected uninstaller",
             .uninstallToolNotConfigured: "No uninstaller selected.",
@@ -5734,6 +5775,461 @@ final class LocalizationManager {
         ]) { _, new in new }
 
         builder[.hindi] = hindiDictionary
+
+        let englishTagAndAILocalization = builder[.english, default: [:]].merging([
+            .tagsSectionDescription: "Create reusable tags here, then assign them from any app's right-click menu.",
+            .tagsNewPlaceholder: "New tag name",
+            .tagsAddButton: "Add Tag",
+            .tagsEmptyState: "No tags yet.",
+            .tagsNamePlaceholder: "Tag name",
+            .tagsUsageCountFormat: "%@ app(s)",
+            .tagsSaveButton: "Save",
+            .aiSectionDescription: "Configure the LiteLLM endpoint, API key, model, and prompt here.",
+            .aiCurrentSettingsTitle: "Current AI settings",
+            .aiEndpointPlaceholder: "API endpoint",
+            .aiApiKeyPlaceholder: "API key",
+            .aiApiKeyLabel: "API key",
+            .aiModelPlaceholder: "Model",
+            .aiSystemPromptTitle: "System prompt",
+            .aiPromptPlaceholdersHint: "Supported placeholders: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Auto-classify newly scanned apps",
+            .aiClassifyUntaggedAppsButton: "Classify untagged apps now",
+            .aiStatusRowTitle: "Status",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "Model",
+            .aiConfigNotLoaded: "Not loaded",
+            .aiStatusMissingSettingsFormat: "Missing AI settings: %@.",
+            .aiStatusInvalidEndpoint: "The AI endpoint URL is invalid.",
+            .aiStatusReady: "AI is ready.",
+            .aiStatusNoAppsNeeded: "No matching apps need AI classification.",
+            .aiStatusNotConfigured: "AI is not configured. Fill in the required settings first.",
+            .aiStatusClassifyingFormat: "Classifying %@ app(s) with AI...",
+            .aiStatusFinishedFormat: "AI classification finished for %@ app(s).",
+            .aiStatusNoTagsReturned: "AI classification did not return any tags.",
+            .aiErrorInvalidResponse: "The AI response could not be parsed.",
+            .aiErrorEmptyContent: "The AI response was empty."
+        ]) { _, new in new }
+        builder[.english] = englishTagAndAILocalization
+
+        let chineseTagAndAILocalization = builder[.simplifiedChinese, default: [:]].merging([
+            .tagsSectionDescription: "在这里创建可复用的标签，然后在任意应用的右键菜单中分配它们。",
+            .tagsNewPlaceholder: "新标签名称",
+            .tagsAddButton: "添加标签",
+            .tagsEmptyState: "还没有标签。",
+            .tagsNamePlaceholder: "标签名称",
+            .tagsUsageCountFormat: "%@ 个应用",
+            .tagsSaveButton: "保存",
+            .aiSectionDescription: "在这里配置 LiteLLM 的端点、API Key、模型和提示词。",
+            .aiCurrentSettingsTitle: "当前 AI 设置",
+            .aiEndpointPlaceholder: "API 端点",
+            .aiApiKeyPlaceholder: "API Key",
+            .aiApiKeyLabel: "API Key",
+            .aiModelPlaceholder: "模型",
+            .aiSystemPromptTitle: "系统提示词",
+            .aiPromptPlaceholdersHint: "支持的占位符：`{{existing_tags}}`、`{{app_name}}`、`{{bundle_id}}`、`{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "自动分类新扫描到的应用",
+            .aiClassifyUntaggedAppsButton: "立即分类未打标签的应用",
+            .aiStatusRowTitle: "状态",
+            .aiEndpointRowTitle: "端点",
+            .aiModelRowTitle: "模型",
+            .aiConfigNotLoaded: "未加载",
+            .aiStatusMissingSettingsFormat: "缺少 AI 设置：%@。",
+            .aiStatusInvalidEndpoint: "AI 端点 URL 无效。",
+            .aiStatusReady: "AI 已就绪。",
+            .aiStatusNoAppsNeeded: "没有需要 AI 分类的应用。",
+            .aiStatusNotConfigured: "AI 尚未配置，请先填写所需设置。",
+            .aiStatusClassifyingFormat: "正在使用 AI 分类 %@ 个应用……",
+            .aiStatusFinishedFormat: "AI 已完成 %@ 个应用的分类。",
+            .aiStatusNoTagsReturned: "AI 分类没有返回任何标签。",
+            .aiErrorInvalidResponse: "无法解析 AI 返回结果。",
+            .aiErrorEmptyContent: "AI 返回结果为空。"
+        ]) { _, new in new }
+        builder[.simplifiedChinese] = chineseTagAndAILocalization
+
+        let japaneseTagAndAILocalization = builder[.japanese, default: [:]].merging([
+            .tagsSectionDescription: "ここで再利用できるタグを作成し、各アプリの右クリックメニューから割り当てます。",
+            .tagsNewPlaceholder: "新しいタグ名",
+            .tagsAddButton: "タグを追加",
+            .tagsEmptyState: "タグはまだありません。",
+            .tagsNamePlaceholder: "タグ名",
+            .tagsUsageCountFormat: "%@ 個のアプリ",
+            .tagsSaveButton: "保存",
+            .aiSectionDescription: "ここで LiteLLM のエンドポイント、API キー、モデル、プロンプトを設定します。",
+            .aiCurrentSettingsTitle: "現在の AI 設定",
+            .aiEndpointPlaceholder: "API エンドポイント",
+            .aiApiKeyPlaceholder: "API キー",
+            .aiApiKeyLabel: "API キー",
+            .aiModelPlaceholder: "モデル",
+            .aiSystemPromptTitle: "システムプロンプト",
+            .aiPromptPlaceholdersHint: "利用可能なプレースホルダー: `{{existing_tags}}`、`{{app_name}}`、`{{bundle_id}}`、`{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "新しくスキャンしたアプリを自動分類",
+            .aiClassifyUntaggedAppsButton: "未分類アプリを今すぐ分類",
+            .aiStatusRowTitle: "状態",
+            .aiEndpointRowTitle: "エンドポイント",
+            .aiModelRowTitle: "モデル",
+            .aiConfigNotLoaded: "未読み込み",
+            .aiStatusMissingSettingsFormat: "不足している AI 設定: %@。",
+            .aiStatusInvalidEndpoint: "AI エンドポイント URL が無効です。",
+            .aiStatusReady: "AI の準備ができました。",
+            .aiStatusNoAppsNeeded: "AI 分類が必要なアプリはありません。",
+            .aiStatusNotConfigured: "AI が未設定です。先に必要な設定を入力してください。",
+            .aiStatusClassifyingFormat: "AI で %@ 個のアプリを分類中...",
+            .aiStatusFinishedFormat: "%@ 個のアプリの AI 分類が完了しました。",
+            .aiStatusNoTagsReturned: "AI 分類からタグが返されませんでした。",
+            .aiErrorInvalidResponse: "AI の応答を解析できませんでした。",
+            .aiErrorEmptyContent: "AI の応答が空でした。"
+        ]) { _, new in new }
+        builder[.japanese] = japaneseTagAndAILocalization
+
+        let koreanTagAndAILocalization = builder[.korean, default: [:]].merging([
+            .tagsSectionDescription: "여기에서 재사용 가능한 태그를 만들고 각 앱의 우클릭 메뉴에서 지정하세요.",
+            .tagsNewPlaceholder: "새 태그 이름",
+            .tagsAddButton: "태그 추가",
+            .tagsEmptyState: "아직 태그가 없습니다.",
+            .tagsNamePlaceholder: "태그 이름",
+            .tagsUsageCountFormat: "앱 %@개",
+            .tagsSaveButton: "저장",
+            .aiSectionDescription: "여기에서 LiteLLM 엔드포인트, API 키, 모델, 프롬프트를 설정하세요.",
+            .aiCurrentSettingsTitle: "현재 AI 설정",
+            .aiEndpointPlaceholder: "API 엔드포인트",
+            .aiApiKeyPlaceholder: "API 키",
+            .aiApiKeyLabel: "API 키",
+            .aiModelPlaceholder: "모델",
+            .aiSystemPromptTitle: "시스템 프롬프트",
+            .aiPromptPlaceholdersHint: "지원되는 플레이스홀더: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "새로 스캔한 앱 자동 분류",
+            .aiClassifyUntaggedAppsButton: "태그 없는 앱 지금 분류",
+            .aiStatusRowTitle: "상태",
+            .aiEndpointRowTitle: "엔드포인트",
+            .aiModelRowTitle: "모델",
+            .aiConfigNotLoaded: "불러오지 않음",
+            .aiStatusMissingSettingsFormat: "누락된 AI 설정: %@.",
+            .aiStatusInvalidEndpoint: "AI 엔드포인트 URL이 올바르지 않습니다.",
+            .aiStatusReady: "AI 준비 완료.",
+            .aiStatusNoAppsNeeded: "AI 분류가 필요한 앱이 없습니다.",
+            .aiStatusNotConfigured: "AI가 설정되지 않았습니다. 먼저 필요한 설정을 입력하세요.",
+            .aiStatusClassifyingFormat: "AI로 앱 %@개를 분류하는 중...",
+            .aiStatusFinishedFormat: "앱 %@개의 AI 분류가 완료되었습니다.",
+            .aiStatusNoTagsReturned: "AI 분류가 어떤 태그도 반환하지 않았습니다.",
+            .aiErrorInvalidResponse: "AI 응답을 해석할 수 없습니다.",
+            .aiErrorEmptyContent: "AI 응답이 비어 있습니다."
+        ]) { _, new in new }
+        builder[.korean] = koreanTagAndAILocalization
+
+        let frenchTagAndAILocalization = builder[.french, default: [:]].merging([
+            .tagsSectionDescription: "Créez ici des tags réutilisables, puis attribuez-les depuis le menu clic droit de chaque app.",
+            .tagsNewPlaceholder: "Nouveau nom de tag",
+            .tagsAddButton: "Ajouter un tag",
+            .tagsEmptyState: "Aucun tag pour le moment.",
+            .tagsNamePlaceholder: "Nom du tag",
+            .tagsUsageCountFormat: "%@ app(s)",
+            .tagsSaveButton: "Enregistrer",
+            .aiSectionDescription: "Configurez ici le point de terminaison LiteLLM, la clé API, le modèle et le prompt.",
+            .aiCurrentSettingsTitle: "Paramètres IA actuels",
+            .aiEndpointPlaceholder: "Point de terminaison API",
+            .aiApiKeyPlaceholder: "Clé API",
+            .aiApiKeyLabel: "Clé API",
+            .aiModelPlaceholder: "Modèle",
+            .aiSystemPromptTitle: "Prompt système",
+            .aiPromptPlaceholdersHint: "Espaces réservés pris en charge : `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Classer automatiquement les apps nouvellement analysées",
+            .aiClassifyUntaggedAppsButton: "Classer maintenant les apps sans tag",
+            .aiStatusRowTitle: "Statut",
+            .aiEndpointRowTitle: "Point de terminaison",
+            .aiModelRowTitle: "Modèle",
+            .aiConfigNotLoaded: "Non chargé",
+            .aiStatusMissingSettingsFormat: "Paramètres IA manquants : %@.",
+            .aiStatusInvalidEndpoint: "L’URL du point de terminaison IA est invalide.",
+            .aiStatusReady: "L’IA est prête.",
+            .aiStatusNoAppsNeeded: "Aucune app correspondante n’a besoin d’une classification IA.",
+            .aiStatusNotConfigured: "L’IA n’est pas configurée. Renseignez d’abord les paramètres requis.",
+            .aiStatusClassifyingFormat: "Classification IA de %@ app(s)...",
+            .aiStatusFinishedFormat: "Classification IA terminée pour %@ app(s).",
+            .aiStatusNoTagsReturned: "La classification IA n’a renvoyé aucun tag.",
+            .aiErrorInvalidResponse: "Impossible d’analyser la réponse de l’IA.",
+            .aiErrorEmptyContent: "La réponse de l’IA est vide."
+        ]) { _, new in new }
+        builder[.french] = frenchTagAndAILocalization
+
+        let spanishTagAndAILocalization = builder[.spanish, default: [:]].merging([
+            .tagsSectionDescription: "Crea aquí etiquetas reutilizables y asígnalas desde el menú contextual de cualquier app.",
+            .tagsNewPlaceholder: "Nombre de la nueva etiqueta",
+            .tagsAddButton: "Añadir etiqueta",
+            .tagsEmptyState: "Todavía no hay etiquetas.",
+            .tagsNamePlaceholder: "Nombre de la etiqueta",
+            .tagsUsageCountFormat: "%@ app(s)",
+            .tagsSaveButton: "Guardar",
+            .aiSectionDescription: "Configura aquí el endpoint de LiteLLM, la API key, el modelo y el prompt.",
+            .aiCurrentSettingsTitle: "Configuración actual de IA",
+            .aiEndpointPlaceholder: "Endpoint de la API",
+            .aiApiKeyPlaceholder: "API key",
+            .aiApiKeyLabel: "API key",
+            .aiModelPlaceholder: "Modelo",
+            .aiSystemPromptTitle: "Prompt del sistema",
+            .aiPromptPlaceholdersHint: "Marcadores compatibles: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Clasificar automáticamente las apps recién escaneadas",
+            .aiClassifyUntaggedAppsButton: "Clasificar ahora las apps sin etiqueta",
+            .aiStatusRowTitle: "Estado",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "Modelo",
+            .aiConfigNotLoaded: "No cargado",
+            .aiStatusMissingSettingsFormat: "Faltan ajustes de IA: %@.",
+            .aiStatusInvalidEndpoint: "La URL del endpoint de IA no es válida.",
+            .aiStatusReady: "La IA está lista.",
+            .aiStatusNoAppsNeeded: "No hay apps coincidentes que necesiten clasificación con IA.",
+            .aiStatusNotConfigured: "La IA no está configurada. Completa primero los ajustes requeridos.",
+            .aiStatusClassifyingFormat: "Clasificando %@ app(s) con IA...",
+            .aiStatusFinishedFormat: "La clasificación con IA terminó para %@ app(s).",
+            .aiStatusNoTagsReturned: "La clasificación con IA no devolvió ninguna etiqueta.",
+            .aiErrorInvalidResponse: "No se pudo interpretar la respuesta de la IA.",
+            .aiErrorEmptyContent: "La respuesta de la IA estaba vacía."
+        ]) { _, new in new }
+        builder[.spanish] = spanishTagAndAILocalization
+
+        let italianTagAndAILocalization = builder[.italian, default: [:]].merging([
+            .tagsSectionDescription: "Crea qui tag riutilizzabili, poi assegnali dal menu contestuale di qualsiasi app.",
+            .tagsNewPlaceholder: "Nome nuovo tag",
+            .tagsAddButton: "Aggiungi tag",
+            .tagsEmptyState: "Nessun tag per ora.",
+            .tagsNamePlaceholder: "Nome tag",
+            .tagsUsageCountFormat: "%@ app",
+            .tagsSaveButton: "Salva",
+            .aiSectionDescription: "Configura qui endpoint LiteLLM, chiave API, modello e prompt.",
+            .aiCurrentSettingsTitle: "Impostazioni AI correnti",
+            .aiEndpointPlaceholder: "Endpoint API",
+            .aiApiKeyPlaceholder: "Chiave API",
+            .aiApiKeyLabel: "Chiave API",
+            .aiModelPlaceholder: "Modello",
+            .aiSystemPromptTitle: "Prompt di sistema",
+            .aiPromptPlaceholdersHint: "Segnaposto supportati: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Classifica automaticamente le app appena scansionate",
+            .aiClassifyUntaggedAppsButton: "Classifica ora le app senza tag",
+            .aiStatusRowTitle: "Stato",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "Modello",
+            .aiConfigNotLoaded: "Non caricato",
+            .aiStatusMissingSettingsFormat: "Impostazioni AI mancanti: %@.",
+            .aiStatusInvalidEndpoint: "L’URL dell’endpoint AI non è valido.",
+            .aiStatusReady: "L’AI è pronta.",
+            .aiStatusNoAppsNeeded: "Nessuna app corrispondente richiede classificazione AI.",
+            .aiStatusNotConfigured: "L’AI non è configurata. Compila prima le impostazioni richieste.",
+            .aiStatusClassifyingFormat: "Classificazione AI di %@ app...",
+            .aiStatusFinishedFormat: "Classificazione AI completata per %@ app.",
+            .aiStatusNoTagsReturned: "La classificazione AI non ha restituito alcun tag.",
+            .aiErrorInvalidResponse: "Impossibile interpretare la risposta dell’AI.",
+            .aiErrorEmptyContent: "La risposta dell’AI è vuota."
+        ]) { _, new in new }
+        builder[.italian] = italianTagAndAILocalization
+
+        let czechTagAndAILocalization = builder[.czech, default: [:]].merging([
+            .tagsSectionDescription: "Zde vytvořte znovupoužitelné štítky a potom je přiřazujte z kontextové nabídky aplikací.",
+            .tagsNewPlaceholder: "Název nového štítku",
+            .tagsAddButton: "Přidat štítek",
+            .tagsEmptyState: "Zatím žádné štítky.",
+            .tagsNamePlaceholder: "Název štítku",
+            .tagsUsageCountFormat: "%@ aplikací",
+            .tagsSaveButton: "Uložit",
+            .aiSectionDescription: "Zde nastavíte endpoint LiteLLM, API klíč, model a prompt.",
+            .aiCurrentSettingsTitle: "Aktuální nastavení AI",
+            .aiEndpointPlaceholder: "API endpoint",
+            .aiApiKeyPlaceholder: "API klíč",
+            .aiApiKeyLabel: "API klíč",
+            .aiModelPlaceholder: "Model",
+            .aiSystemPromptTitle: "Systémový prompt",
+            .aiPromptPlaceholdersHint: "Podporované zástupné symboly: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Automaticky klasifikovat nově naskenované aplikace",
+            .aiClassifyUntaggedAppsButton: "Klasifikovat neoznačené aplikace",
+            .aiStatusRowTitle: "Stav",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "Model",
+            .aiConfigNotLoaded: "Nenačteno",
+            .aiStatusMissingSettingsFormat: "Chybějící nastavení AI: %@.",
+            .aiStatusInvalidEndpoint: "URL AI endpointu není platná.",
+            .aiStatusReady: "AI je připravena.",
+            .aiStatusNoAppsNeeded: "Žádné odpovídající aplikace nepotřebují AI klasifikaci.",
+            .aiStatusNotConfigured: "AI není nastavena. Nejprve vyplňte potřebná nastavení.",
+            .aiStatusClassifyingFormat: "AI klasifikuje %@ aplikací...",
+            .aiStatusFinishedFormat: "AI klasifikace dokončena pro %@ aplikací.",
+            .aiStatusNoTagsReturned: "AI klasifikace nevrátila žádné štítky.",
+            .aiErrorInvalidResponse: "Odpověď AI se nepodařilo zpracovat.",
+            .aiErrorEmptyContent: "Odpověď AI byla prázdná."
+        ]) { _, new in new }
+        builder[.czech] = czechTagAndAILocalization
+
+        let germanTagAndAILocalization = builder[.german, default: [:]].merging([
+            .tagsSectionDescription: "Erstelle hier wiederverwendbare Tags und weise sie dann über das Rechtsklick-Menü jeder App zu.",
+            .tagsNewPlaceholder: "Neuer Tag-Name",
+            .tagsAddButton: "Tag hinzufügen",
+            .tagsEmptyState: "Noch keine Tags.",
+            .tagsNamePlaceholder: "Tag-Name",
+            .tagsUsageCountFormat: "%@ App(s)",
+            .tagsSaveButton: "Speichern",
+            .aiSectionDescription: "Konfiguriere hier LiteLLM-Endpunkt, API-Schlüssel, Modell und Prompt.",
+            .aiCurrentSettingsTitle: "Aktuelle KI-Einstellungen",
+            .aiEndpointPlaceholder: "API-Endpunkt",
+            .aiApiKeyPlaceholder: "API-Schlüssel",
+            .aiApiKeyLabel: "API-Schlüssel",
+            .aiModelPlaceholder: "Modell",
+            .aiSystemPromptTitle: "System-Prompt",
+            .aiPromptPlaceholdersHint: "Unterstützte Platzhalter: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Neu gescannte Apps automatisch klassifizieren",
+            .aiClassifyUntaggedAppsButton: "Ungetaggte Apps jetzt klassifizieren",
+            .aiStatusRowTitle: "Status",
+            .aiEndpointRowTitle: "Endpunkt",
+            .aiModelRowTitle: "Modell",
+            .aiConfigNotLoaded: "Nicht geladen",
+            .aiStatusMissingSettingsFormat: "Fehlende KI-Einstellungen: %@.",
+            .aiStatusInvalidEndpoint: "Die URL des KI-Endpunkts ist ungültig.",
+            .aiStatusReady: "Die KI ist bereit.",
+            .aiStatusNoAppsNeeded: "Keine passenden Apps benötigen eine KI-Klassifizierung.",
+            .aiStatusNotConfigured: "Die KI ist nicht konfiguriert. Fülle zuerst die erforderlichen Einstellungen aus.",
+            .aiStatusClassifyingFormat: "Klassifiziere %@ App(s) mit KI...",
+            .aiStatusFinishedFormat: "KI-Klassifizierung für %@ App(s) abgeschlossen.",
+            .aiStatusNoTagsReturned: "Die KI-Klassifizierung hat keine Tags zurückgegeben.",
+            .aiErrorInvalidResponse: "Die KI-Antwort konnte nicht verarbeitet werden.",
+            .aiErrorEmptyContent: "Die KI-Antwort war leer."
+        ]) { _, new in new }
+        builder[.german] = germanTagAndAILocalization
+
+        let russianTagAndAILocalization = builder[.russian, default: [:]].merging([
+            .tagsSectionDescription: "Создавайте здесь повторно используемые теги и назначайте их через меню правого клика любой app.",
+            .tagsNewPlaceholder: "Название нового тега",
+            .tagsAddButton: "Добавить тег",
+            .tagsEmptyState: "Тегов пока нет.",
+            .tagsNamePlaceholder: "Название тега",
+            .tagsUsageCountFormat: "%@ app",
+            .tagsSaveButton: "Сохранить",
+            .aiSectionDescription: "Здесь настройте endpoint LiteLLM, API key, модель и prompt.",
+            .aiCurrentSettingsTitle: "Текущие настройки AI",
+            .aiEndpointPlaceholder: "API endpoint",
+            .aiApiKeyPlaceholder: "API key",
+            .aiApiKeyLabel: "API key",
+            .aiModelPlaceholder: "Модель",
+            .aiSystemPromptTitle: "Системный prompt",
+            .aiPromptPlaceholdersHint: "Поддерживаемые плейсхолдеры: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Автоматически классифицировать новые просканированные app",
+            .aiClassifyUntaggedAppsButton: "Классифицировать app без тегов",
+            .aiStatusRowTitle: "Статус",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "Модель",
+            .aiConfigNotLoaded: "Не загружено",
+            .aiStatusMissingSettingsFormat: "Отсутствуют настройки AI: %@.",
+            .aiStatusInvalidEndpoint: "URL endpoint AI недействителен.",
+            .aiStatusReady: "AI готов.",
+            .aiStatusNoAppsNeeded: "Нет подходящих app, которым нужна AI-классификация.",
+            .aiStatusNotConfigured: "AI не настроен. Сначала заполните обязательные настройки.",
+            .aiStatusClassifyingFormat: "AI классифицирует %@ app...",
+            .aiStatusFinishedFormat: "AI-классификация завершена для %@ app.",
+            .aiStatusNoTagsReturned: "AI-классификация не вернула ни одного тега.",
+            .aiErrorInvalidResponse: "Не удалось разобрать ответ AI.",
+            .aiErrorEmptyContent: "Ответ AI оказался пустым."
+        ]) { _, new in new }
+        builder[.russian] = russianTagAndAILocalization
+
+        let vietnameseTagAndAILocalization = builder[.vietnamese, default: [:]].merging([
+            .tagsSectionDescription: "Tạo tag dùng lại tại đây, rồi gán chúng từ menu chuột phải của từng ứng dụng.",
+            .tagsNewPlaceholder: "Tên tag mới",
+            .tagsAddButton: "Thêm tag",
+            .tagsEmptyState: "Chưa có tag nào.",
+            .tagsNamePlaceholder: "Tên tag",
+            .tagsUsageCountFormat: "%@ ứng dụng",
+            .tagsSaveButton: "Lưu",
+            .aiSectionDescription: "Cấu hình endpoint LiteLLM, API key, model và prompt tại đây.",
+            .aiCurrentSettingsTitle: "Cài đặt AI hiện tại",
+            .aiEndpointPlaceholder: "API endpoint",
+            .aiApiKeyPlaceholder: "API key",
+            .aiApiKeyLabel: "API key",
+            .aiModelPlaceholder: "Model",
+            .aiSystemPromptTitle: "Prompt hệ thống",
+            .aiPromptPlaceholdersHint: "Placeholder được hỗ trợ: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Tự động phân loại ứng dụng mới quét",
+            .aiClassifyUntaggedAppsButton: "Phân loại ngay ứng dụng chưa có tag",
+            .aiStatusRowTitle: "Trạng thái",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "Model",
+            .aiConfigNotLoaded: "Chưa tải",
+            .aiStatusMissingSettingsFormat: "Thiếu cài đặt AI: %@.",
+            .aiStatusInvalidEndpoint: "URL endpoint AI không hợp lệ.",
+            .aiStatusReady: "AI đã sẵn sàng.",
+            .aiStatusNoAppsNeeded: "Không có ứng dụng phù hợp nào cần AI phân loại.",
+            .aiStatusNotConfigured: "AI chưa được cấu hình. Hãy điền các mục bắt buộc trước.",
+            .aiStatusClassifyingFormat: "Đang dùng AI để phân loại %@ ứng dụng...",
+            .aiStatusFinishedFormat: "Đã hoàn tất phân loại AI cho %@ ứng dụng.",
+            .aiStatusNoTagsReturned: "AI không trả về tag nào.",
+            .aiErrorInvalidResponse: "Không thể phân tích phản hồi từ AI.",
+            .aiErrorEmptyContent: "Phản hồi từ AI trống."
+        ]) { _, new in new }
+        builder[.vietnamese] = vietnameseTagAndAILocalization
+
+        let portugueseTagAndAILocalization = builder[.portugueseBrazil, default: [:]].merging([
+            .tagsSectionDescription: "Crie tags reutilizáveis aqui e depois atribua-as pelo menu de clique com o botão direito de qualquer app.",
+            .tagsNewPlaceholder: "Novo nome de tag",
+            .tagsAddButton: "Adicionar tag",
+            .tagsEmptyState: "Ainda não há tags.",
+            .tagsNamePlaceholder: "Nome da tag",
+            .tagsUsageCountFormat: "%@ app(s)",
+            .tagsSaveButton: "Salvar",
+            .aiSectionDescription: "Configure aqui o endpoint do LiteLLM, a chave de API, o modelo e o prompt.",
+            .aiCurrentSettingsTitle: "Configurações atuais de IA",
+            .aiEndpointPlaceholder: "Endpoint da API",
+            .aiApiKeyPlaceholder: "Chave de API",
+            .aiApiKeyLabel: "Chave de API",
+            .aiModelPlaceholder: "Modelo",
+            .aiSystemPromptTitle: "Prompt do sistema",
+            .aiPromptPlaceholdersHint: "Placeholders compatíveis: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "Classificar automaticamente apps recém-escaneados",
+            .aiClassifyUntaggedAppsButton: "Classificar agora apps sem tag",
+            .aiStatusRowTitle: "Status",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "Modelo",
+            .aiConfigNotLoaded: "Não carregado",
+            .aiStatusMissingSettingsFormat: "Configurações de IA ausentes: %@.",
+            .aiStatusInvalidEndpoint: "A URL do endpoint de IA é inválida.",
+            .aiStatusReady: "A IA está pronta.",
+            .aiStatusNoAppsNeeded: "Nenhum app correspondente precisa de classificação por IA.",
+            .aiStatusNotConfigured: "A IA não está configurada. Preencha primeiro as configurações obrigatórias.",
+            .aiStatusClassifyingFormat: "Classificando %@ app(s) com IA...",
+            .aiStatusFinishedFormat: "Classificação por IA concluída para %@ app(s).",
+            .aiStatusNoTagsReturned: "A classificação por IA não retornou nenhuma tag.",
+            .aiErrorInvalidResponse: "Não foi possível interpretar a resposta da IA.",
+            .aiErrorEmptyContent: "A resposta da IA estava vazia."
+        ]) { _, new in new }
+        builder[.portugueseBrazil] = portugueseTagAndAILocalization
+
+        let hindiTagAndAILocalization = builder[.hindi, default: [:]].merging([
+            .tagsSectionDescription: "यहाँ दोबारा उपयोग किए जा सकने वाले टैग बनाएँ, फिर किसी भी ऐप के राइट-क्लिक मेन्यू से उन्हें असाइन करें।",
+            .tagsNewPlaceholder: "नए टैग का नाम",
+            .tagsAddButton: "टैग जोड़ें",
+            .tagsEmptyState: "अभी तक कोई टैग नहीं है।",
+            .tagsNamePlaceholder: "टैग का नाम",
+            .tagsUsageCountFormat: "%@ ऐप",
+            .tagsSaveButton: "सहेजें",
+            .aiSectionDescription: "यहाँ LiteLLM endpoint, API key, मॉडल और prompt कॉन्फ़िगर करें।",
+            .aiCurrentSettingsTitle: "वर्तमान AI सेटिंग्स",
+            .aiEndpointPlaceholder: "API endpoint",
+            .aiApiKeyPlaceholder: "API key",
+            .aiApiKeyLabel: "API key",
+            .aiModelPlaceholder: "मॉडल",
+            .aiSystemPromptTitle: "सिस्टम prompt",
+            .aiPromptPlaceholdersHint: "समर्थित placeholders: `{{existing_tags}}`, `{{app_name}}`, `{{bundle_id}}`, `{{app_path}}`",
+            .aiAutoClassifyNewAppsTitle: "नई स्कैन की गई ऐप्स को अपने आप वर्गीकृत करें",
+            .aiClassifyUntaggedAppsButton: "बिना टैग वाली ऐप्स को अभी वर्गीकृत करें",
+            .aiStatusRowTitle: "स्थिति",
+            .aiEndpointRowTitle: "Endpoint",
+            .aiModelRowTitle: "मॉडल",
+            .aiConfigNotLoaded: "लोड नहीं हुआ",
+            .aiStatusMissingSettingsFormat: "AI सेटिंग्स गायब हैं: %@.",
+            .aiStatusInvalidEndpoint: "AI endpoint URL अमान्य है।",
+            .aiStatusReady: "AI तैयार है।",
+            .aiStatusNoAppsNeeded: "AI वर्गीकरण के लिए कोई मेल खाती ऐप नहीं है।",
+            .aiStatusNotConfigured: "AI कॉन्फ़िगर नहीं है। पहले ज़रूरी सेटिंग्स भरें।",
+            .aiStatusClassifyingFormat: "AI से %@ ऐप का वर्गीकरण हो रहा है...",
+            .aiStatusFinishedFormat: "%@ ऐप के लिए AI वर्गीकरण पूरा हुआ।",
+            .aiStatusNoTagsReturned: "AI वर्गीकरण ने कोई टैग वापस नहीं किया।",
+            .aiErrorInvalidResponse: "AI प्रतिक्रिया को पढ़ा नहीं जा सका।",
+            .aiErrorEmptyContent: "AI प्रतिक्रिया खाली थी।"
+        ]) { _, new in new }
+        builder[.hindi] = hindiTagAndAILocalization
 
         translations = builder
     }

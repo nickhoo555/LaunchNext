@@ -196,13 +196,14 @@ struct LaunchpadView: View {
 
     var filteredItems: [LaunchpadItem] {
         let query = appStore.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return appStore.items }
+        let baseItems = appStore.items.filter(itemMatchesActiveTag)
+        guard !query.isEmpty else { return baseItems }
 
         var result: [LaunchpadItem] = []
         var searchedApps = Set<String>() // 用于去重，避免重复显示同一个应用
         
         // 首先搜索主界面上的项目
-        for item in appStore.items {
+        for item in baseItems {
             switch item {
             case .app(let app):
                 if app.name.localizedCaseInsensitiveContains(query) {
@@ -224,7 +225,7 @@ struct LaunchpadView: View {
                 
                 // 检查文件夹内的应用，如果匹配则提取出来直接显示
                 let matchingApps = folder.apps.filter { app in
-                    app.name.localizedCaseInsensitiveContains(query)
+                    app.name.localizedCaseInsensitiveContains(query) && appStore.activeTagMatches(app)
                 }
                 for app in matchingApps {
                     if !searchedApps.contains(app.url.path) {
@@ -239,6 +240,64 @@ struct LaunchpadView: View {
         }
         
         return result
+    }
+
+    private func itemMatchesActiveTag(_ item: LaunchpadItem) -> Bool {
+        guard appStore.activeTagFilterID != nil else { return true }
+        switch item {
+        case .app(let app):
+            return appStore.activeTagMatches(app)
+        case .folder(let folder):
+            return folder.apps.contains(where: appStore.activeTagMatches)
+        case .empty, .missingApp:
+            return false
+        }
+    }
+
+    private var tagFilterBar: some View {
+        Group {
+            if !appStore.appTags.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Button {
+                            appStore.clearActiveTagFilter()
+                        } label: {
+                            Label(appStore.localized(.tagFilterAll), systemImage: appStore.activeTagFilterID == nil ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                                .font(.system(size: 12, weight: .semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(
+                                    Capsule(style: .continuous)
+                                        .fill(appStore.activeTagFilterID == nil ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.12))
+                                )
+                        }
+                        .buttonStyle(.plain)
+
+                        ForEach(appStore.appTags, id: \.id) { tag in
+                            Button {
+                                appStore.toggleActiveTagFilter(tag)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(tag.name)
+                                    Text("\(appStore.tagUsageCount(tag))")
+                                        .foregroundStyle(.secondary)
+                                }
+                                .font(.system(size: 12, weight: .medium))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(
+                                    Capsule(style: .continuous)
+                                        .fill(appStore.activeTagFilterID == tag.id ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.12))
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
     
     var pages: [[LaunchpadItem]] {
@@ -500,61 +559,67 @@ struct LaunchpadView: View {
                 Spacer()
                     .frame(height: actualTopPadding)
             }
-            ZStack {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                    TextField(appStore.localized(.searchPlaceholder), text: $appStore.searchText)
-                        .textFieldStyle(.plain)
-                }
-                .padding(.vertical, 8)
-                .padding(.horizontal, 12)
-                .liquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-                )
-                .frame(maxWidth: 480)
-                .disabled(isFolderOpen)
-                .onChange(of: appStore.searchQuery) {
-                    guard !isFolderOpen else { return }
-                    // 避免在视图更新周期内直接发布变化，推迟到下一循环
-                    let maxPageIndex = max(pages.count - 1, 0)
-                    DispatchQueue.main.async {
-                        appStore.currentPage = 0
-                        if appStore.currentPage > maxPageIndex {
-                            appStore.currentPage = maxPageIndex
-                        }
+            VStack(alignment: .leading, spacing: 10) {
+                ZStack {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        TextField(appStore.localized(.searchPlaceholder), text: $appStore.searchText)
+                            .textFieldStyle(.plain)
                     }
-                    selectedIndex = filteredItems.isEmpty ? nil : 0
-                    isKeyboardNavigationActive = false
-                    clampSelection()
-                }
-                .focused($isSearchFieldFocused)
-                .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 12)
+                    .liquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                    )
+                    .frame(maxWidth: 480)
+                    .disabled(isFolderOpen)
+                    .onChange(of: appStore.searchQuery) {
+                        guard !isFolderOpen else { return }
+                        // 避免在视图更新周期内直接发布变化，推迟到下一循环
+                        let maxPageIndex = max(pages.count - 1, 0)
+                        DispatchQueue.main.async {
+                            appStore.currentPage = 0
+                            if appStore.currentPage > maxPageIndex {
+                                appStore.currentPage = maxPageIndex
+                            }
+                        }
+                        selectedIndex = filteredItems.isEmpty ? nil : 0
+                        isKeyboardNavigationActive = false
+                        clampSelection()
+                    }
+                    .focused($isSearchFieldFocused)
+                    .frame(maxWidth: .infinity)
 
-                HStack(spacing: 8) {
-                    Spacer()
-                    if appStore.showQuickRefreshButton {
+                    HStack(spacing: 8) {
+                        Spacer()
+                        if appStore.showQuickRefreshButton {
+                            Button {
+                                appStore.refresh()
+                            } label: {
+                                Image(systemName: "arrow.clockwise.circle")
+                                    .font(.title)
+                                    .foregroundStyle(.placeholder.opacity(0.5))
+                            }
+                            .buttonStyle(.plain)
+                            .help(appStore.localized(.refresh))
+                        }
                         Button {
-                            appStore.refresh()
+                            appStore.isSetting = true
                         } label: {
-                            Image(systemName: "arrow.clockwise.circle")
+                            Image(systemName: "ellipsis.circle")
                                 .font(.title)
                                 .foregroundStyle(.placeholder.opacity(0.5))
                         }
                         .buttonStyle(.plain)
-                        .help(appStore.localized(.refresh))
                     }
-                    Button {
-                        appStore.isSetting = true
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .font(.title)
-                            .foregroundStyle(.placeholder.opacity(0.5))
-                    }
-                    .buttonStyle(.plain)
                 }
+
+                tagFilterBar
+                    .disabled(isFolderOpen)
+                    .opacity(isFolderOpen ? 0.5 : 1)
             }
             .padding(.top)
             .padding(.horizontal)
@@ -573,6 +638,19 @@ struct LaunchpadView: View {
                     }
                 }
             )
+            .onChange(of: appStore.activeTagFilterID) { _, _ in
+                guard !isFolderOpen else { return }
+                let maxPageIndex = max(pages.count - 1, 0)
+                DispatchQueue.main.async {
+                    appStore.currentPage = 0
+                    if appStore.currentPage > maxPageIndex {
+                        appStore.currentPage = maxPageIndex
+                    }
+                }
+                selectedIndex = filteredItems.isEmpty ? nil : 0
+                isKeyboardNavigationActive = false
+                clampSelection()
+            }
             .opacity(isFolderOpen ? 0.1 : 1)
             .allowsHitTesting(!isFolderOpen)
 

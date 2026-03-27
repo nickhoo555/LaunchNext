@@ -300,6 +300,12 @@ final class AppStore: ObservableObject {
 
     static let customTitlesKey = "customAppTitles"
     static let hiddenAppsKey = "hiddenAppBundlePaths"
+    static let activeTagFilterKey = "activeTagFilterID"
+    static let aiBaseURLKey = "aiBaseURL"
+    static let aiAPIKeyKey = "aiAPIKey"
+    static let aiModelKey = "aiModel"
+    static let aiSystemPromptKey = "aiSystemPrompt"
+    static let aiAutoClassifyNewAppsKey = "aiAutoClassifyNewApps"
     static let gridColumnsKey = "gridColumnsPerPage"
     static let gridRowsKey = "gridRowsPerPage"
     static let columnSpacingKey = "gridColumnSpacing"
@@ -366,11 +372,33 @@ final class AppStore: ObservableObject {
     // private static let aiFeatureEnabledKey = "aiFeatureEnabled"
     // private static let aiOverlayHotKeyKey = "aiOverlayHotKeyConfiguration"
 
+    enum TagAssignmentSource: String {
+        case user
+        case ai
+    }
+
     private static func loadHiddenApps() -> Set<String> {
         if let array = UserDefaults.standard.array(forKey: hiddenAppsKey) as? [String] {
             return Set(array)
         }
         return []
+    }
+
+    private static func loadActiveTagFilterID() -> String? {
+        let raw = UserDefaults.standard.string(forKey: activeTagFilterKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let raw, !raw.isEmpty else { return nil }
+        return raw
+    }
+
+    private static func loadStoredString(forKey key: String) -> String {
+        UserDefaults.standard.string(forKey: key) ?? ""
+    }
+
+    private static func loadAIAutoClassifyNewApps() -> Bool {
+        if UserDefaults.standard.object(forKey: aiAutoClassifyNewAppsKey) == nil {
+            return false
+        }
+        return UserDefaults.standard.bool(forKey: aiAutoClassifyNewAppsKey)
     }
 
     private static func loadBackgroundStyle() -> BackgroundStyle {
@@ -559,6 +587,62 @@ final class AppStore: ObservableObject {
     @Published var items: [LaunchpadItem] = []
     @Published private(set) var missingPlaceholders: [String: MissingAppPlaceholder] = [:]
     @Published private(set) var hiddenAppPaths: Set<String> = AppStore.loadHiddenApps()
+    @Published private(set) var appTags: [AppTagData] = []
+    @Published private(set) var appTagAssignments: [AppTagAssignmentData] = []
+    @Published var activeTagFilterID: String? = AppStore.loadActiveTagFilterID() {
+        didSet {
+            let trimmed = activeTagFilterID?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let trimmed, !trimmed.isEmpty {
+                UserDefaults.standard.set(trimmed, forKey: Self.activeTagFilterKey)
+                if activeTagFilterID != trimmed {
+                    activeTagFilterID = trimmed
+                    return
+                }
+            } else {
+                UserDefaults.standard.removeObject(forKey: Self.activeTagFilterKey)
+                if activeTagFilterID != nil {
+                    activeTagFilterID = nil
+                    return
+                }
+            }
+            triggerGridRefresh()
+        }
+    }
+    @Published var aiBaseURL: String = AppStore.loadStoredString(forKey: AppStore.aiBaseURLKey) {
+        didSet {
+            UserDefaults.standard.set(aiBaseURL, forKey: Self.aiBaseURLKey)
+            syncAIConfigurationFromCurrentSettings()
+        }
+    }
+    @Published var aiAPIKey: String = AppStore.loadStoredString(forKey: AppStore.aiAPIKeyKey) {
+        didSet {
+            UserDefaults.standard.set(aiAPIKey, forKey: Self.aiAPIKeyKey)
+            syncAIConfigurationFromCurrentSettings()
+        }
+    }
+    @Published var aiModel: String = AppStore.loadStoredString(forKey: AppStore.aiModelKey) {
+        didSet {
+            UserDefaults.standard.set(aiModel, forKey: Self.aiModelKey)
+            syncAIConfigurationFromCurrentSettings()
+        }
+    }
+    @Published var aiSystemPrompt: String = AppStore.loadStoredString(forKey: AppStore.aiSystemPromptKey) {
+        didSet {
+            UserDefaults.standard.set(aiSystemPrompt, forKey: Self.aiSystemPromptKey)
+            syncAIConfigurationFromCurrentSettings()
+        }
+    }
+    @Published var aiAutoClassifyNewApps: Bool = AppStore.loadAIAutoClassifyNewApps() {
+        didSet {
+            UserDefaults.standard.set(aiAutoClassifyNewApps, forKey: Self.aiAutoClassifyNewAppsKey)
+        }
+    }
+    @Published private(set) var aiConfigurationStatusMessage: String = ""
+    @Published private(set) var aiLoadedBaseURL: String = ""
+    @Published private(set) var aiLoadedModel: String = ""
+    @Published private(set) var aiIsClassifying: Bool = false
+    @Published private(set) var aiLastClassificationError: String?
+    private var aiConfiguration: LiteLLMConfiguration?
 
     private func persistHiddenApps(_ set: Set<String>) {
         let array = Array(set).sorted()
@@ -632,6 +716,12 @@ final class AppStore: ObservableObject {
     // Reload selected preferences from UserDefaults after an import
     func reloadPreferencesFromDefaults() {
         hiddenAppPaths = AppStore.loadHiddenApps()
+        activeTagFilterID = AppStore.loadActiveTagFilterID()
+        aiBaseURL = AppStore.loadStoredString(forKey: Self.aiBaseURLKey)
+        aiAPIKey = AppStore.loadStoredString(forKey: Self.aiAPIKeyKey)
+        aiModel = AppStore.loadStoredString(forKey: Self.aiModelKey)
+        aiSystemPrompt = AppStore.loadStoredString(forKey: Self.aiSystemPromptKey)
+        aiAutoClassifyNewApps = AppStore.loadAIAutoClassifyNewApps()
 
         if let savedSources = UserDefaults.standard.array(forKey: AppStore.customAppSourcesKey) as? [String] {
             customAppSourcePaths = savedSources
@@ -693,6 +783,7 @@ final class AppStore: ObservableObject {
         removeEmptyPages()
         triggerFolderUpdate()
         triggerGridRefresh()
+        syncAIConfigurationFromCurrentSettings()
     }
     @Published var isSetting = false
     @Published var isInitialLoading = true
@@ -2394,6 +2485,7 @@ final class AppStore: ObservableObject {
             uninstallCLICommandIfNeeded()
         }
 
+        syncAIConfigurationFromCurrentSettings()
         scheduleAutomaticUpdateCheck()
 
         self.rememberLastPage = shouldRememberPage
@@ -2674,6 +2766,8 @@ final class AppStore: ObservableObject {
 
     func configure(modelContext: ModelContext) {
         self.modelContext = modelContext
+        loadTagMetadataFromStore()
+        syncAIConfigurationFromCurrentSettings()
         evaluateOnboardingGate()
         
         // 立即尝试加载持久化数据（如果已有数据）——不要过早设置标记，等待加载完成时设置
@@ -2962,6 +3056,10 @@ final class AppStore: ObservableObject {
 
         // 第六步：保存新的顺序
         self.saveAllOrder()
+
+        if !newAppsToAdd.isEmpty {
+            self.scheduleAIClassificationIfNeeded(for: newAppsToAdd)
+        }
 
         // 触发界面更新
         self.triggerFolderUpdate()
@@ -4914,6 +5012,359 @@ final class AppStore: ObservableObject {
         }
     }
 
+    var hasAIConfiguration: Bool {
+        aiConfiguration != nil
+    }
+
+    func activeTagMatches(_ app: AppInfo) -> Bool {
+        guard let activeTagFilterID else { return true }
+        return appTagAssignments.contains {
+            $0.appPath == app.url.path && $0.tagID == activeTagFilterID
+        }
+    }
+
+    func tags(for app: AppInfo) -> [AppTagData] {
+        tags(forAppPath: app.url.path)
+    }
+
+    func tags(forAppPath appPath: String) -> [AppTagData] {
+        let tagIDs = Set(
+            appTagAssignments
+                .filter { $0.appPath == appPath }
+                .map(\.tagID)
+        )
+        return appTags
+            .filter { tagIDs.contains($0.id) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    func isTagAssigned(_ tag: AppTagData, to app: AppInfo) -> Bool {
+        appTagAssignments.contains { $0.tagID == tag.id && $0.appPath == app.url.path }
+    }
+
+    func tagUsageCount(_ tag: AppTagData) -> Int {
+        Set(appTagAssignments.filter { $0.tagID == tag.id }.map(\.appPath)).count
+    }
+
+    func clearActiveTagFilter() {
+        activeTagFilterID = nil
+    }
+
+    func toggleActiveTagFilter(_ tag: AppTagData) {
+        activeTagFilterID = activeTagFilterID == tag.id ? nil : tag.id
+    }
+
+    @discardableResult
+    func createTag(named rawName: String) -> Bool {
+        let normalized = normalizeTagName(rawName)
+        guard !normalized.isEmpty else { return false }
+        guard let modelContext else {
+            print("LaunchNext: ModelContext is nil, cannot create tag")
+            return false
+        }
+        guard tag(named: normalized) == nil else { return false }
+
+        modelContext.insert(AppTagData(name: normalized))
+        return saveTagMetadata(reason: "create tag")
+    }
+
+    @discardableResult
+    func renameTag(_ selectedTag: AppTagData, to rawName: String) -> Bool {
+        let normalized = normalizeTagName(rawName)
+        guard !normalized.isEmpty else { return false }
+        guard let existing = tag(named: normalized), existing.id != selectedTag.id else {
+            selectedTag.name = normalized
+            selectedTag.updatedAt = Date()
+            return saveTagMetadata(reason: "rename tag")
+        }
+        return false
+    }
+
+    @discardableResult
+    func deleteTag(_ tag: AppTagData) -> Bool {
+        guard let modelContext else {
+            print("LaunchNext: ModelContext is nil, cannot delete tag")
+            return false
+        }
+
+        for assignment in appTagAssignments where assignment.tagID == tag.id {
+            modelContext.delete(assignment)
+        }
+        modelContext.delete(tag)
+
+        if activeTagFilterID == tag.id {
+            activeTagFilterID = nil
+        }
+        return saveTagMetadata(reason: "delete tag")
+    }
+
+    @discardableResult
+    func assignTag(_ tag: AppTagData, to app: AppInfo, source: TagAssignmentSource = .user) -> Bool {
+        upsertTagAssignment(tagID: tag.id, appPath: app.url.path, source: source)
+    }
+
+    @discardableResult
+    func removeTag(_ tag: AppTagData, from app: AppInfo) -> Bool {
+        guard let modelContext else {
+            print("LaunchNext: ModelContext is nil, cannot remove tag assignment")
+            return false
+        }
+        guard let assignment = appTagAssignments.first(where: { $0.tagID == tag.id && $0.appPath == app.url.path }) else {
+            return false
+        }
+        modelContext.delete(assignment)
+        return saveTagMetadata(reason: "remove tag assignment")
+    }
+
+    @discardableResult
+    func toggleTag(_ tag: AppTagData, for app: AppInfo) -> Bool {
+        if isTagAssigned(tag, to: app) {
+            return removeTag(tag, from: app)
+        }
+        return assignTag(tag, to: app)
+    }
+
+    func classifyAppWithAI(_ app: AppInfo) {
+        classifyAppsWithAI([app])
+    }
+
+    func classifyUntaggedAppsWithAI() {
+        let untaggedApps = apps.filter { tags(for: $0).isEmpty }
+        classifyAppsWithAI(untaggedApps)
+    }
+
+    func contextMenuTagOptions(for app: AppInfo) -> [AppTagContextMenuOption] {
+        appTags
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            .map { tag in
+                AppTagContextMenuOption(id: tag.id,
+                                        name: tag.name,
+                                        isAssigned: isTagAssigned(tag, to: app))
+            }
+    }
+
+    func tagName(for id: String) -> String? {
+        appTags.first(where: { $0.id == id })?.name
+    }
+
+    private func syncAIConfigurationFromCurrentSettings() {
+        let trimmedBaseURL = aiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedAPIKey = aiAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedModel = aiModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedPrompt = aiSystemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        aiLoadedBaseURL = trimmedBaseURL
+        aiLoadedModel = trimmedModel
+
+        var missingFields: [String] = []
+        if trimmedBaseURL.isEmpty { missingFields.append(localized(.aiEndpointRowTitle)) }
+        if trimmedAPIKey.isEmpty { missingFields.append(localized(.aiApiKeyLabel)) }
+        if trimmedModel.isEmpty { missingFields.append(localized(.aiModelRowTitle)) }
+        if trimmedPrompt.isEmpty { missingFields.append(localized(.aiSystemPromptTitle)) }
+
+        guard missingFields.isEmpty else {
+            aiConfiguration = nil
+            aiConfigurationStatusMessage = localized(
+                .aiStatusMissingSettingsFormat,
+                missingFields.joined(separator: ", ")
+            )
+            return
+        }
+
+        guard let baseURL = URL(string: trimmedBaseURL) else {
+            aiConfiguration = nil
+            aiConfigurationStatusMessage = localized(.aiStatusInvalidEndpoint)
+            return
+        }
+
+        aiConfiguration = LiteLLMConfiguration(
+            baseURL: baseURL,
+            apiKey: trimmedAPIKey,
+            model: trimmedModel,
+            systemPrompt: trimmedPrompt
+        )
+        aiConfigurationStatusMessage = localized(.aiStatusReady)
+    }
+
+    private func normalizeTagName(_ rawName: String) -> String {
+        rawName
+            .split(whereSeparator: \.isWhitespace)
+            .map(String.init)
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func tag(named name: String) -> AppTagData? {
+        appTags.first { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+    }
+
+    private func loadTagMetadataFromStore() {
+        guard let modelContext else { return }
+
+        do {
+            let tags = try modelContext.fetch(FetchDescriptor<AppTagData>())
+            let assignments = try modelContext.fetch(FetchDescriptor<AppTagAssignmentData>())
+            let validTagIDs = Set(tags.map(\.id))
+
+            let cleanedAssignments = assignments.filter { validTagIDs.contains($0.tagID) }
+            let removedOrphans = cleanedAssignments.count != assignments.count
+            if removedOrphans {
+                for assignment in assignments where !validTagIDs.contains(assignment.tagID) {
+                    modelContext.delete(assignment)
+                }
+                try modelContext.save()
+            }
+
+            appTags = tags.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            appTagAssignments = cleanedAssignments.sorted {
+                if $0.tagID == $1.tagID {
+                    return $0.appPath.localizedCaseInsensitiveCompare($1.appPath) == .orderedAscending
+                }
+                return $0.tagID.localizedCaseInsensitiveCompare($1.tagID) == .orderedAscending
+            }
+
+            if let activeTagFilterID, !appTags.contains(where: { $0.id == activeTagFilterID }) {
+                self.activeTagFilterID = nil
+            }
+        } catch {
+            print("LaunchNext: Failed to load tag metadata: \(error)")
+        }
+    }
+
+    @discardableResult
+    private func saveTagMetadata(reason: String) -> Bool {
+        guard let modelContext else {
+            print("LaunchNext: ModelContext is nil, cannot save tag metadata for \(reason)")
+            return false
+        }
+
+        do {
+            try modelContext.save()
+            loadTagMetadataFromStore()
+            triggerFolderUpdate()
+            triggerGridRefresh()
+            return true
+        } catch {
+            print("LaunchNext: Failed to save tag metadata for \(reason): \(error)")
+            return false
+        }
+    }
+
+    @discardableResult
+    private func upsertTagAssignment(tagID: String, appPath: String, source: TagAssignmentSource) -> Bool {
+        guard let modelContext else {
+            print("LaunchNext: ModelContext is nil, cannot assign tag")
+            return false
+        }
+
+        if let existing = appTagAssignments.first(where: { $0.tagID == tagID && $0.appPath == appPath }) {
+            existing.source = source.rawValue
+            existing.updatedAt = Date()
+        } else {
+            modelContext.insert(AppTagAssignmentData(appPath: appPath, tagID: tagID, source: source.rawValue))
+        }
+
+        return saveTagMetadata(reason: "assign tag")
+    }
+
+    private func findOrCreateTag(named rawName: String) -> AppTagData? {
+        let normalized = normalizeTagName(rawName)
+        guard !normalized.isEmpty else { return nil }
+        if let existing = tag(named: normalized) {
+            return existing
+        }
+        guard let modelContext else { return nil }
+        let tag = AppTagData(name: normalized)
+        modelContext.insert(tag)
+        if saveTagMetadata(reason: "create ai tag") {
+            return appTags.first(where: { $0.id == tag.id }) ?? tag
+        }
+        return nil
+    }
+
+    private func scheduleAIClassificationIfNeeded(for newApps: [AppInfo]) {
+        guard aiAutoClassifyNewApps else { return }
+        let untagged = newApps.filter { tags(for: $0).isEmpty }
+        classifyAppsWithAI(untagged)
+    }
+
+    @MainActor
+    private func classifyAppsWithAI(_ targetApps: [AppInfo]) {
+        var deduplicatedMap: [String: AppInfo] = [:]
+        for app in targetApps {
+            deduplicatedMap[app.url.path] = app
+        }
+        let deduplicatedApps = deduplicatedMap.values.sorted {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+
+        guard !deduplicatedApps.isEmpty else {
+            aiConfigurationStatusMessage = localized(.aiStatusNoAppsNeeded)
+            return
+        }
+        guard let configuration = aiConfiguration else {
+            let errorMessage = localized(.aiStatusNotConfigured)
+            aiLastClassificationError = errorMessage
+            aiConfigurationStatusMessage = errorMessage
+            return
+        }
+        guard !aiIsClassifying else { return }
+
+        aiIsClassifying = true
+        aiLastClassificationError = nil
+        aiConfigurationStatusMessage = localized(.aiStatusClassifyingFormat, String(deduplicatedApps.count))
+
+        Task { [weak self] in
+            guard let self else { return }
+            let service = AIClassificationService(configuration: configuration)
+            var classifiedCount = 0
+            var firstError: String?
+
+            for app in deduplicatedApps {
+                do {
+                    let knownTags = await MainActor.run { self.appTags.map(\.name) }
+                    let suggestedTags = try await service.classify(app: app, knownTags: knownTags)
+                    await MainActor.run {
+                        self.applyAISuggestedTags(suggestedTags, to: app)
+                    }
+                    classifiedCount += 1
+                } catch {
+                    if firstError == nil {
+                        firstError = self.localizedAIErrorDescription(error)
+                    }
+                }
+            }
+
+            await MainActor.run {
+                self.aiIsClassifying = false
+                if let firstError {
+                    self.aiLastClassificationError = firstError
+                }
+                self.aiConfigurationStatusMessage = classifiedCount > 0
+                    ? self.localized(.aiStatusFinishedFormat, String(classifiedCount))
+                    : (firstError ?? self.localized(.aiStatusNoTagsReturned))
+            }
+        }
+    }
+
+    private func applyAISuggestedTags(_ tagNames: [String], to app: AppInfo) {
+        var mutated = false
+
+        for tagName in tagNames {
+            guard let tag = findOrCreateTag(named: tagName) else { continue }
+            if !isTagAssigned(tag, to: app) {
+                if upsertTagAssignment(tagID: tag.id, appPath: app.url.path, source: .ai) {
+                    mutated = true
+                }
+            }
+        }
+
+        if mutated {
+            triggerFolderUpdate()
+            triggerGridRefresh()
+        }
+    }
+
     private var resolvedLanguage: AppLanguage {
         preferredLanguage == .system ? AppLanguage.resolveSystemDefault() : preferredLanguage
     }
@@ -4922,8 +5373,24 @@ final class AppStore: ObservableObject {
         LocalizationManager.shared.localized(key, language: resolvedLanguage)
     }
 
+    func localized(_ key: LocalizationKey, _ args: CVarArg...) -> String {
+        String(format: localized(key), locale: Locale.current, arguments: args)
+    }
+
     func localizedLanguageName(for language: AppLanguage) -> String {
         LocalizationManager.shared.languageDisplayName(for: language, displayLanguage: resolvedLanguage)
+    }
+
+    private func localizedAIErrorDescription(_ error: Error) -> String {
+        if let aiError = error as? AIClassificationError {
+            switch aiError {
+            case .invalidResponse:
+                return localized(.aiErrorInvalidResponse)
+            case .emptyContent:
+                return localized(.aiErrorEmptyContent)
+            }
+        }
+        return error.localizedDescription
     }
 
     // MARK: - Hidden Apps

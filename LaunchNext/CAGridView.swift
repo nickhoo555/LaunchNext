@@ -3,6 +3,12 @@ import QuartzCore
 import Combine
 import SwiftUI
 
+struct AppTagContextMenuOption {
+    let id: String
+    let name: String
+    let isAssigned: Bool
+}
+
 // MARK: - Safe Array Subscript
 extension Array {
     subscript(safe index: Int) -> Element? {
@@ -105,6 +111,8 @@ final class CAGridView: NSView, CALayerDelegate, NSDraggingSource {
     var onHideApp: ((AppInfo) -> Void)?
     var onDissolveFolder: ((FolderInfo) -> Void)?
     var onUninstallWithTool: ((AppInfo) -> Void)?
+    var onToggleTag: ((String, AppInfo) -> Void)?
+    var onClassifyWithAI: ((AppInfo) -> Void)?
     var onCreateFolder: ((AppInfo, AppInfo, Int) -> Void)?  // (拖拽的app, 目标app, 位置)
     var onMoveToFolder: ((AppInfo, FolderInfo) -> Void)?    // 移动到已有文件夹
     var onReorderItems: ((Int, Int) -> Void)?               // 重新排序 (fromIndex, toIndex)
@@ -113,9 +121,12 @@ final class CAGridView: NSView, CALayerDelegate, NSDraggingSource {
     var hideAppMenuTitle: String = "Hide application"
     var dissolveFolderMenuTitle: String = "Dissolve folder"
     var uninstallWithToolMenuTitle: String = "Uninstall with configured tool"
+    var tagsMenuTitle: String = "Tags"
+    var classifyWithAIMenuTitle: String = "Classify with AI"
     var batchSelectAppsMenuTitle: String = "Batch Select Apps"
     var finishBatchSelectionMenuTitle: String = "Finish Batch Selection"
     var canUseConfiguredUninstallTool: Bool = false
+    var tagOptionsProvider: ((AppInfo) -> [AppTagContextMenuOption])?
     var contextMenuTargetApp: AppInfo?
     var contextMenuTargetFolder: FolderInfo?
     var allowsBatchSelectionMode: Bool = true {
